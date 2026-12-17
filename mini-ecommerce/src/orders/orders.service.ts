@@ -11,7 +11,8 @@ export class OrdersService {
 
   async createOrder(userId: number, productId: number) {
     const user = await this.usersService.findOne(userId);
-    const product = await this.productsService.findOne(productId);
+    const product = this.productsService.findOne(productId);
+
     return {
       orderId: Math.random(),
       user: user.name,
@@ -19,4 +20,4 @@ export class OrdersService {
       price: product.price,
     };
   }
-  }
+}

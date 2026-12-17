@@ -5,12 +5,11 @@ import { UsersService } from '../users/users.service.js';
 import { ProductsService } from '../products/products.service.js';
 import { NotFoundException } from '@nestjs/common';
 
-
 describe('OrdersService', () => {
   let service: OrdersService;
 
- const mockUsersService = { findOne: jest.fn<(id: number) => Promise<any>>() };
- const mockProductsService = { findOne: jest.fn<(id: number) => Promise<any>>() };
+  const mockUsersService = { findOne: jest.fn<(id: number) => Promise<any>>() };
+  const mockProductsService = { findOne: jest.fn<(id: number) => any>() };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -30,7 +29,7 @@ describe('OrdersService', () => {
 
   it('should create an order successfully', async () => {
     mockUsersService.findOne.mockResolvedValue({ id: 1, name: 'Alice' });
-    mockProductsService.findOne.mockResolvedValue({ id: 5, name: 'T-Shirt', price: 20 });
+    mockProductsService.findOne.mockReturnValue({ id: 5, name: 'T-Shirt', price: 20 });
 
     const result = await service.createOrder(1, 5);
 
@@ -46,13 +45,18 @@ describe('OrdersService', () => {
 
   it('should throw an error if the user does not exist', async () => {
     mockUsersService.findOne.mockRejectedValue(new NotFoundException('User not found'));
+
     await expect(service.createOrder(99, 5)).rejects.toThrow(NotFoundException);
     expect(mockProductsService.findOne).not.toHaveBeenCalled();
   });
 
   it('should throw an error if the product does not exist', async () => {
     mockUsersService.findOne.mockResolvedValue({ id: 1, name: 'Alice' });
-    mockProductsService.findOne.mockRejectedValue(new NotFoundException('Product not found'));
+    // ⚠️ ProductsService is still sync in your code — use mockImplementation
+    // to throw synchronously, or make ProductsService async.
+    mockProductsService.findOne.mockImplementation(() => {
+      throw new NotFoundException('Product not found');
+    });
 
     await expect(service.createOrder(1, 99)).rejects.toThrow(NotFoundException);
   });
